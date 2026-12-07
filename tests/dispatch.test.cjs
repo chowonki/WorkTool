@@ -226,3 +226,19 @@ test('차량목록에 붙여 넣은 날짜·시간을 탁송일정으로 써요'
  const plain=C.match([{plate:'12서7567',date:''}],files)[0];
  assert.equal(plain.scheduleConflict,true);assert.equal(plain.scheduleFromInput,false);
 });
+
+test('제주 출발 차량은 렌톡 문의 목록에서 제외해요',()=>{
+ const row={plate:'77다1234',status:'slack',jeju:true,cInquiry:true};
+ assert.equal(C.includes(row,'jeju'),true);
+ assert.equal(C.includes(row,'slack'),false);
+ assert.equal(C.includes({...row,jeju:false},'slack'),true);
+});
+
+test('여러 금액이 있는 슬랙봇 회신은 전달된 합계를 반영해요',()=>{
+ const rows=[{plate:'08구8701',status:'slack',cInquiry:true},{plate:'77다1234',status:'slack',cInquiry:true}];
+ const result=C.applySlackReplies('08구8701 - 1,004원 / 2,004원 = 3,008원\n77다1234 - 1,000 / 2,000',rows);
+ assert.equal(result.applied,1);
+ assert.equal(result.issues.length,1);
+ assert.equal(rows[0].amount,3010);
+ assert.equal(rows[1].amount,undefined);
+});
