@@ -30,8 +30,8 @@ namespace worktool
 
         Ui& ui_;
         StackPanel view_ = Column(16);
-        TextBox vehicles_ = Input(L"차량목록", {}, true);
-        TextBox replies_ = Input(L"Slack 회신", {}, true);
+        RichEditBox vehicles_ = RichInput(L"차량목록");
+        RichEditBox replies_ = RichInput(L"Slack 회신");
         TextBlock status_ = Label(L"");
         TextBlock counts_ = Label(L"");
         TextBlock pageLabel_ = Label(L"");

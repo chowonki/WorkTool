@@ -2,6 +2,7 @@
 #include <shobjidl.h>
 #include <shlwapi.h>
 #include <shcore.h>
+#include <winrt/Microsoft.UI.Text.h>
 #include <winrt/Microsoft.UI.Xaml.Automation.h>
 #include <winrt/Windows.ApplicationModel.DataTransfer.h>
 #include <winrt/Windows.Storage.Streams.h>
@@ -58,6 +59,31 @@ namespace worktool
             input.Height(144);
         }
         return input;
+    }
+
+    RichEditBox RichInput(std::wstring_view title)
+    {
+        RichEditBox input;
+        input.Header(box_value(hstring(title)));
+        input.TextWrapping(TextWrapping::Wrap);
+        input.MaxLength(500000);
+        input.Height(144);
+        return input;
+    }
+
+    std::wstring InputText(RichEditBox const& input)
+    {
+        hstring text;
+        input.Document().GetText(Microsoft::UI::Text::TextGetOptions::None, text);
+        std::wstring value(text);
+        // RichEdit appends a paragraph mark. Keep any preceding user-entered line breaks.
+        if (!value.empty() && value.back() == L'\r') value.pop_back();
+        return value;
+    }
+
+    void SetInputText(RichEditBox const& input, std::wstring_view text)
+    {
+        input.Document().SetText(Microsoft::UI::Text::TextSetOptions::None, hstring(text));
     }
 
     void Name(UIElement const& element, std::wstring_view name)

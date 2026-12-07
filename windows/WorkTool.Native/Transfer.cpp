@@ -128,7 +128,7 @@ namespace worktool
     void Transfer::AddThread()
     {
         auto id = Text(ui_.rules.Json("Transfer.newId()"));
-        auto input = Input(L"Slack 스레드", {}, true);
+        auto input = RichInput(L"Slack 스레드");
         input.PlaceholderText(L"Slack 이체 요청의 원문을 붙여넣으세요.");
         threads_.push_back({id, {}, input});
         RenderThreads();
@@ -161,11 +161,11 @@ namespace worktool
         ui_.rules.Set("__cms", Trim(cms_.Text()));
         std::set<std::wstring> seen;
         for (auto const& thread : threads_)
-            if (!thread.imported.empty() && thread.imported == Trim(NormalizeLines(thread.input.Text()))) seen.insert(thread.imported);
+            if (!thread.imported.empty() && thread.imported == Trim(NormalizeLines(InputText(thread.input)))) seen.insert(thread.imported);
         for (size_t i = 0; i < threads_.size(); ++i)
         {
             auto const& thread = threads_[i];
-            auto raw = Trim(NormalizeLines(thread.input.Text()));
+            auto raw = Trim(NormalizeLines(InputText(thread.input)));
             imported.push_back(thread.imported);
             if (raw.empty() || raw == thread.imported) continue;
             if (!seen.insert(raw).second)

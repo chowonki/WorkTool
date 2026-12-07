@@ -3,6 +3,7 @@
 #include "Capture.h"
 #include <microsoft.ui.xaml.window.h>
 #include <shellapi.h>
+#include <winrt/Microsoft.UI.Text.h>
 #include <winrt/Microsoft.UI.Windowing.h>
 #include <winrt/Microsoft.UI.Dispatching.h>
 #include <winrt/Windows.Graphics.h>
@@ -106,7 +107,30 @@ namespace
                 {
                     ui_->root.DispatcherQueue().TryEnqueue([this]
                     {
-                        std::ofstream(startupReport_) << "PASS WinUI window loaded\n";
+                        std::ofstream report(startupReport_);
+                        try
+                        {
+                            using namespace Microsoft::UI::Text;
+                            auto input = RichInput(L"");
+                            auto document = input.Document();
+                            document.SetText(TextSetOptions::FormatRtf,
+                                LR"({\rtf1\ansi{\fonttbl{\f0 Courier New;}}{\colortbl;\red255\green0\blue0;}\f0\b\cf1 A\tab  B\par\par C})");
+                            auto format = document.GetRange(0, 1).CharacterFormat();
+                            if (NormalizeLines(InputText(input)) != L"A\t B\n\nC" ||
+                                format.Bold() != FormatEffect::On || format.Name() != L"Courier New" ||
+                                format.ForegroundColor().R != 255 || format.ForegroundColor().G != 0)
+                            {
+                                throw hresult_error(E_FAIL, L"Rich input did not retain the expected text and formatting.");
+                            }
+                            SetInputText(input, L"");
+                            if (!InputText(input).empty()) throw hresult_error(E_FAIL, L"Rich input did not clear.");
+                            report << "PASS WinUI window loaded\nPASS Rich input preserves formatted text and whitespace\n";
+                        }
+                        catch (...)
+                        {
+                            startupCode = 1;
+                            report << "FAIL " << to_string(hstring(ErrorText())) << '\n';
+                        }
                         ui_->window.Close();
                     });
                 });

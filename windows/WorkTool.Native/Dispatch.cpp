@@ -87,10 +87,11 @@ namespace worktool
         auto input = Line();
         input.Children().Append(ButtonFor(L"차량목록 정리", [this] { Guard([this]
         {
-            ui_.rules.Set("__input", NormalizeLines(vehicles_.Text()));
+            auto current = NormalizeLines(InputText(vehicles_));
+            ui_.rules.Set("__input", current);
             auto parsed = ui_.rules.Json("DispatchCore.parseInput(__input)").GetObject();
             auto cleaned = Text(parsed, L"cleaned");
-            if (!cleaned.empty()) vehicles_.Text(hstring(cleaned));
+            if (!cleaned.empty() && cleaned != current) SetInputText(vehicles_, cleaned);
             auto invalid = parsed.GetNamedArray(L"invalid");
             status_.Text(hstring(L"차량 " + std::to_wstring(parsed.GetNamedArray(L"vehicles").Size()) + L"대 · 제외 " +
                 std::to_wstring(invalid.Size()) + L"줄" + (invalid.Size() ? L"\n" + Join(invalid) : L"")));
@@ -274,7 +275,7 @@ namespace worktool
 
     void Dispatch::Lookup()
     {
-        ui_.rules.Set("__input", NormalizeLines(vehicles_.Text()));
+        ui_.rules.Set("__input", NormalizeLines(InputText(vehicles_)));
         ui_.rules.Set("__files", files_);
         auto parsed = ui_.rules.Json("DispatchCore.parseInput(__input)").GetObject();
         auto vehicles = parsed.GetNamedArray(L"vehicles");
@@ -290,7 +291,7 @@ namespace worktool
         page_ = 0;
         results_.Visibility(Visibility::Visible);
         auto duplicates = static_cast<int>(parsed.GetNamedNumber(L"duplicates"));
-        replies_.Text(L"");
+        SetInputText(replies_, L"");
         status_.Text(hstring(L"차량 " + std::to_wstring(rows_.Size()) + L"대 조회 · 입력 중복 " +
             std::to_wstring(duplicates) + L"건"));
         RefreshResults();
@@ -412,14 +413,14 @@ namespace worktool
     {
         if (stale_) throw hresult_error(E_INVALIDARG, L"자료가 바뀌었어요. 차량을 다시 조회해 주세요.");
         ui_.rules.Set("__rows", rows_);
-        ui_.rules.Set("__replies", NormalizeLines(replies_.Text()));
+        ui_.rules.Set("__replies", NormalizeLines(InputText(replies_)));
         auto result = ui_.rules.Json("({ ...DispatchCore.applySlackReplies(__replies,__rows),rows:__rows })").GetObject();
         rows_ = result.GetNamedArray(L"rows");
         Annotate(ui_.rules, rows_);
         auto applied = static_cast<int>(result.GetNamedNumber(L"applied"));
         auto issues = result.GetNamedArray(L"issues");
         status_.Text(hstring(std::to_wstring(applied) + L"건 반영" + (issues.Size() ? L"\n" + Join(issues) : L"")));
-        if (applied && !issues.Size()) replies_.Text(L"");
+        if (applied && !issues.Size()) SetInputText(replies_, L"");
         RefreshResults();
     }
 
@@ -544,8 +545,8 @@ namespace worktool
 
     void Dispatch::Clear()
     {
-        vehicles_.Text(L"");
-        replies_.Text(L"");
+        SetInputText(vehicles_, L"");
+        SetInputText(replies_, L"");
         files_.Clear();
         rows_.Clear();
         filesView_.Children().Clear();

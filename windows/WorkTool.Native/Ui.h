@@ -25,6 +25,9 @@ namespace worktool
     StackPanel Line(double spacing = 8);
     Button ButtonFor(std::wstring_view text, Action action, bool accent = false);
     TextBox Input(std::wstring_view title, std::wstring_view value = {}, bool multiline = false);
+    RichEditBox RichInput(std::wstring_view title);
+    std::wstring InputText(RichEditBox const& input);
+    void SetInputText(RichEditBox const& input, std::wstring_view text);
     void Name(UIElement const& element, std::wstring_view name);
     ScrollViewer Scroll(UIElement const& content, bool horizontal = false);
     void Add(Grid const& grid, UIElement const& child, int column, int row = 0);

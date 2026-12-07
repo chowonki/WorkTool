@@ -12,7 +12,7 @@ namespace worktool
         bool Busy() const { return busy_; }
         bool Unsaved() const { return rows_.Size() && rows_.Stringify() != saved_; }
     private:
-        struct Thread { std::wstring id, imported; TextBox input{nullptr}; };
+        struct Thread { std::wstring id, imported; RichEditBox input{nullptr}; };
         void Show(int step);
         void AddThread();
         void RenderThreads();
