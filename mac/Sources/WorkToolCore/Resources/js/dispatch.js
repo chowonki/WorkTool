@@ -243,8 +243,8 @@ function unique(rows){return [...new Map(rows.map(r=>[r.plate,r])).values()];}
 const inProgress=r=>r.status==='incomplete'&&(r.rawState==='탁송 중'||r.rawState==='배정완료');
 const slackPending='확인 중';
 const statusLabel=r=>r.slackPending?slackPending:inProgress(r)?'진행 중':statuses[r.status];
-function includes(r,f){return f==='all'||(f==='confirmed'&&r.status==='confirmed')||(f==='missing'&&r.status==='missing')||(f==='progress'&&inProgress(r))||(f==='jeju'&&r.jeju)||(f==='carrier'&&r.carrier)||(f==='slack'&&r.cInquiry&&(!r.slackReviewed||r.slackPending))||(f==='slack-replies'&&r.slackReviewed)||(f==='review'&&((r.status!=='confirmed'&&r.status!=='carrier')||r.inputDuplicate||r.carrierType==='확인 필요'||hasUnresolvedChoice(r)));}
-function slackValue(value){
+function includes(r,f){return f==='all'||(f==='confirmed'&&r.status==='confirmed')||(f==='missing'&&r.status==='missing')||(f==='progress'&&inProgress(r))||(f==='jeju'&&r.jeju)||(f==='carrier'&&r.carrier)||(f==='slack'&&r.cInquiry&&!r.jeju&&(!r.slackReviewed||r.slackPending))||(f==='slack-replies'&&r.slackReviewed)||(f==='review'&&((r.status!=='confirmed'&&r.status!=='carrier')||r.inputDuplicate||r.carrierType==='확인 필요'||hasUnresolvedChoice(r)));}
+function slackSingleValue(value){
  const token=value.trim();
  if(token.replace(/\s+/g,'')==='확인중')return {amount:null};
  if(token.toUpperCase()==='X')return {amount:0};
@@ -252,6 +252,15 @@ function slackValue(value){
  if(!match)return null;
  const amount=Number(match.groups.number.replace(/[,.]/g,''));
  return Number.isSafeInteger(amount)?{amount:round10(amount)}:null;
+}
+function slackValue(value){
+ const sides=value.split('=');
+ if(sides.length===1)return slackSingleValue(value);
+ if(sides.length!==2)return null;
+ const parts=sides[0].split('/');
+ if(parts.length<2||parts.some(part=>slackSingleValue(part)?.amount==null))return null;
+ const total=slackSingleValue(sides[1]);
+ return total?.amount==null?null:total;
 }
 function applySlackReplies(text,rows){
  const eligible=new Map(), replies=new Map(), conflicts=new Set(), issues=[];
